@@ -8,6 +8,8 @@ smart playlists and the library stay exactly where they were.
 
 ![Windows](https://img.shields.io/badge/platform-Windows-blue) ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue) ![MIT](https://img.shields.io/badge/license-MIT-green)
 
+![iTunes Black Edition v1: songs grouped by album, with the column browser and the sidebar](docs/screenshot.png)
+
 ## Requirements
 
 - Windows 10 or 11 with **iTunes for Windows** (the classic desktop app, Apple's download or the
