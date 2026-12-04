@@ -1,0 +1,13 @@
+{
+  "_note": "Optional. Copy to config.json (not in git) and adjust. Playlist IDs are iTunes persistent IDs (16 hex characters), shown in the iTunes Library XML as 'Playlist Persistent ID'.",
+  "quick_tabs": [
+    { "label": "Chill", "playlist": "My Chill Mix" }
+  ],
+  "playlists": [],
+  "apple": [],
+  "view_defaults": {
+    "_note": "Applied at every start (changes during a run stay until the next start). A folder's ID covers the folder and everything inside it.",
+    "no_covers_no_browser": [],
+    "no_covers": []
+  }
+}

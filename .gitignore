@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+logs/
+*.lnk
+# personal setup and assets, kept out of the repo
+config.json
+assets/app.local.ico
+legacy/

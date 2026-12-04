@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iTunes Black Edition</title>
+<link rel="stylesheet" href="app.css">
+<script>try { if (localStorage.getItem('mini.theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) { /* no storage */ }</script>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="nav">
+    <!-- three columns: left | display | right. The side columns are equally wide, so the display
+         sits exactly in the middle of the window, whatever is next to it -->
+    <div class="navleft">
+    <div class="transport">
+      <button class="tbtn" id="prev" aria-label="Previous" title="Previous (Ctrl+Left)">
+        <span class="tico tico-prev" aria-hidden="true"></span>
+      </button>
+      <button class="tbtn play" id="play" aria-label="Play" title="Play/Pause (Space)">
+        <span class="tico tico-play" id="icoPlay" aria-hidden="true"></span>
+        <span class="tico tico-pause" id="icoPause" aria-hidden="true" hidden></span>
+      </button>
+      <button class="tbtn" id="next" aria-label="Next" title="Next (Ctrl+Right)">
+        <span class="tico tico-next" aria-hidden="true"></span>
+      </button>
+    </div>
+
+    <!-- volume: centered in the space between the transport buttons and the display -->
+    <div class="volume">
+      <input class="vol" id="vol" type="range" min="0" max="100" value="60" aria-label="Volume">
+    </div>
+    </div>
+
+    <div class="lcd" id="lcd">
+      <div class="lcd-art" id="lcdArt"></div>
+      <!-- like iTunes 12: shuffle over the elapsed time | title | repeat over the remaining time,
+           the progress bar as a thin line along the bottom -->
+      <div class="lcd-body">
+        <div class="lcd-side">
+          <button class="mini" id="shuffle" aria-label="Shuffle" aria-pressed="false" title="Shuffle">
+            <span class="sico" aria-hidden="true"></span>
+          </button>
+          <span class="lcd-t" id="tPos">0:00</span>
+        </div>
+        <button class="lcd-text" id="lcdGo" title="Show in list (Ctrl+L)">
+          <span class="lcd-title" id="lcdTitle"></span>
+          <span class="lcd-sub" id="lcdSub"></span>
+        </button>
+        <div class="lcd-side right">
+          <button class="mini" id="repeat" aria-label="Repeat" aria-pressed="false" title="Repeat">
+            <span class="sico" aria-hidden="true"></span>
+            <span class="badge" id="repeatOne" hidden>1</span>
+          </button>
+          <span class="lcd-t" id="tRem">-0:00</span>
+        </div>
+        <div class="progress" role="slider" aria-label="Song position (click or drag to seek)" id="prog" title="Click or drag to seek (← / → jump 10 s)"><div id="progFill"></div></div>
+      </div>
+    </div>
+
+    <div class="navright">
+      <button class="boxbtn" id="upnext" aria-label="Up Next" title="Up Next" aria-expanded="false" aria-controls="upnextPanel">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+      </button>
+      <button class="boxbtn" id="lyricsBtn" hidden aria-label="Lyrics" title="Lyrics" aria-expanded="false" aria-controls="lyricsPanel">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5"/></svg>
+      </button>
+      <label class="search">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5"/></svg>
+        <input type="search" id="q" placeholder="/Search" aria-label="Search library" autocomplete="off" spellcheck="false">
+      </label>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <div class="hist">
+      <button class="hbtn" id="back" aria-label="Back" disabled>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <button class="hbtn" id="fwd" aria-label="Forward" disabled>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+    <div class="tablist" id="tabs">
+      <button class="tab" data-tab="library" aria-pressed="true">Library</button>
+      <!-- quick tabs from config.json "quick_tabs" go here (app.js renderQuickTabs) -->
+      <button class="tab quick" data-quick="all" title="Shuffle your whole library">Random Radio</button>
+    </div>
+    <div class="viewopts">
+      <button class="vbtn" id="optBrowser" aria-label="Column browser" title="Column browser (Ctrl+B)" aria-pressed="true">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M9 4v16M15 4v16"/></svg>
+      </button>
+      <button class="vbtn" id="optGroup" aria-label="Group by album" title="Group by album" aria-pressed="true">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="7" height="7"/><path d="M13 5h8M13 9h8M3 15h18M3 19h18"/></svg>
+      </button>
+      <button class="vbtn" id="optSync" aria-label="Sync with iTunes" title="Sync with iTunes (F5): read the playlists and the open playlist straight from iTunes">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/></svg>
+      </button>
+      <button class="vbtn" id="optKeys" aria-label="Keyboard shortcuts" title="Keyboard shortcuts" aria-expanded="false" aria-controls="keysPanel">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>
+      </button>
+      <button class="vbtn" id="optSettings" aria-label="Settings" title="Settings" aria-expanded="false" aria-controls="settingsPanel">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="body">
+    <nav class="sidebar" id="sidebar" aria-label="Library and playlists"></nav>
+    <div class="side-resize" id="sideResize" role="separator" aria-orientation="vertical" aria-label="Sidebar width" title="Drag to resize the sidebar (double-click: default width)"></div>
+    <main class="main">
+      <div class="plhead" id="plhead" hidden>
+        <div class="plart" id="plart">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/></svg>
+        </div>
+        <div class="plinfo">
+          <div class="pltitle"><span id="plstars" style="display:flex;gap:2px"></span><h1 id="pltitle"></h1></div>
+          <div class="plmeta"><span id="plmeta"></span></div>
+        </div>
+        <div class="plactions">
+          <button class="pinbtn" id="plPin" aria-pressed="false" aria-label="Pin playlist" title="Pin to the top of the sidebar">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></svg>
+          </button>
+          <button class="linkbtn" id="plShuffle">Shuffle All
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+          </button>
+          <button class="roundbtn" id="plPlay" aria-label="Play playlist" title="Play">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6,3 21,12 6,21" fill="currentColor"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="browser" id="browser"></div>
+      <div class="scroller" id="scroller">
+        <div class="list" id="list">
+          <div class="lhead" id="lhead"></div>
+          <div class="canvas" id="canvas"></div>
+        </div>
+      </div>
+      <div class="status" id="status"></div>
+    </main>
+  </div>
+</div>
+<section class="upnext" id="upnextPanel" role="dialog" aria-label="Up Next" hidden>
+  <div class="un-head">
+    <span class="un-title">Up Next</span>
+    <button class="un-auto" id="unShow" title="iTunes keeps its own Up Next queue: open iTunes to edit it">Open iTunes</button>
+  </div>
+  <div class="un-list" id="unList"></div>
+</section>
+<section class="upnext lyrics" id="lyricsPanel" role="dialog" aria-label="Lyrics" hidden>
+  <div class="un-head"><div class="ly-head"><span class="un-title" id="lyTitle">Lyrics</span><span class="ly-sub" id="lySub"></span></div></div>
+  <div class="un-list" id="lyText"></div>
+</section>
+<section class="settings" id="settingsPanel" role="dialog" aria-label="Settings" hidden>
+  <div class="set-line"><span>Appearance</span>
+    <div class="seg" role="group" aria-label="Appearance">
+      <button data-theme-set="dark" aria-pressed="true">Dark</button><button data-theme-set="light" aria-pressed="false">Light</button>
+    </div>
+  </div>
+  <div class="set-line"><label class="set-row"><input type="checkbox" id="eqOn"> <span>Equalizer</span></label>
+    <select class="set-select" id="eqPreset" aria-label="Equalizer preset"></select>
+  </div>
+  <hr class="set-hr">
+  <label class="set-row"><input type="checkbox" id="setHide"> <span>Minimize iTunes when connecting</span></label>
+  <label class="set-row"><input type="checkbox" id="setAutostart"> <span>Start with Windows</span></label>
+  <div class="set-btns">
+    <button class="set-btn" id="setArt" title="Read all covers from iTunes again">Reload covers</button>
+    <button class="set-btn" id="setRestart" title="Quit iTunes and start it again (stops playback)">Restart iTunes</button>
+  </div>
+</section>
+<section class="settings keys" id="keysPanel" role="dialog" aria-label="Keyboard shortcuts" hidden>
+  <div class="keys-title">Keyboard shortcuts</div>
+  <dl class="keys-list">
+    <dt><kbd>Space</kbd></dt><dd>Play / pause</dd>
+    <dt><kbd>Ctrl</kbd> <kbd>→</kbd></dt><dd>Next song</dd>
+    <dt><kbd>Ctrl</kbd> <kbd>←</kbd></dt><dd>Previous song</dd>
+    <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Select the previous / next song (Home, End, Page Up/Down too)</dd>
+    <dt><kbd>Enter</kbd></dt><dd>Play the selected song</dd>
+    <dt>Double-click</dt><dd>Play a song (or a playlist in the sidebar)</dd>
+    <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Jump back / ahead 10 seconds (or click the progress bar)</dd>
+    <dt><kbd>Ctrl</kbd> <kbd>↑</kbd> / <kbd>↓</kbd></dt><dd>Volume up / down</dd>
+    <dt><kbd>0</kbd> – <kbd>5</kbd></dt><dd>Rate the selected songs (the playing song if none is selected)</dd>
+    <dt><kbd>Ctrl</kbd>/<kbd>Shift</kbd> click</dt><dd>Select several songs; <kbd>Ctrl</kbd> <kbd>A</kbd> selects all</dd>
+    <dt>Right-click</dt><dd>Rate, add to playlist, remove, show in iTunes / Explorer, lyrics</dd>
+    <dt><kbd>Ctrl</kbd> <kbd>L</kbd></dt><dd>Go to the playing song (or click the display)</dd>
+    <dt><kbd>/</kbd> or <kbd>Ctrl</kbd> <kbd>F</kbd></dt><dd>Search</dd>
+    <dt><kbd>F5</kbd></dt><dd>Sync with iTunes (playlists and the open playlist)</dd>
+    <dt><kbd>Esc</kbd></dt><dd>Clear the search, close panels</dd>
+    <dt><kbd>Ctrl</kbd> <kbd>B</kbd></dt><dd>Show or hide the column browser</dd>
+    <dt><kbd>Alt</kbd> <kbd>←</kbd> / <kbd>→</kbd></dt><dd>Back / forward (also the mouse side buttons)</dd>
+  </dl>
+</section>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="menu" id="menu" role="menu" hidden></div>
+<div class="overlay" id="picker" hidden>
+  <div class="picker" role="dialog" aria-labelledby="pickTitle">
+    <div class="pk-title" id="pickTitle">Add to</div>
+    <div class="pk-note" id="pickNote" hidden></div>
+    <input type="text" id="pickFilter" class="pk-filter" placeholder="Find a playlist, or type a name for a new one" autocomplete="off" spellcheck="false">
+    <div class="pk-list" id="pickList"></div>
+    <div class="pk-foot">
+      <button class="set-btn" id="pickNew">New Playlist</button>
+      <span style="flex:1"></span>
+      <button class="set-btn" id="pickCancel">Cancel</button>
+    </div>
+  </div>
+</div>
+<div class="loading" id="loading">Reading your iTunes library…</div>
+<script src="app.js"></script>
+</body>
+</html>
