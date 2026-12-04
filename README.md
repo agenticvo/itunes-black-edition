@@ -15,17 +15,31 @@ smart playlists and the library stay exactly where they were.
 - Windows 10 or 11 with **iTunes for Windows** (the classic desktop app, Apple's download or the
   Microsoft Store version).
 - iTunes › Preferences › Advanced › **"Share iTunes Library XML with other applications"** turned on.
-- Python 3.10 or newer.
 
-## Run
+## Install
+
+1. Download `iTunes-Black-Edition-…-windows.zip` from
+   [Releases](https://github.com/agenticvo/itunes-black-edition/releases/latest).
+2. Unzip it anywhere (for example your Documents folder) and double-click **iTunes Black Edition.exe**.
+
+Python is built in, nothing gets installed. The app isn't code-signed, so Windows SmartScreen may say
+"Windows protected your PC" the first time: **More info › Run anyway**.
+
+The ⚙ panel can create a desktop shortcut and turn on "Start with Windows". iTunes is started
+automatically if it isn't running, and minimized (switch that off in ⚙).
+
+To remove it, delete the folder (settings are in `%LOCALAPPDATA%\iTunesBlackEdition`).
+
+### From source
+
+Needs Python 3.10 or newer.
 
 ```powershell
 pip install -r requirements.txt
 pythonw main.py
 ```
 
-The ⚙ panel can create a desktop shortcut and turn on "Start with Windows". iTunes is started
-automatically if it isn't running, and minimized (switch that off in ⚙).
+`build.ps1` builds the ready-to-run folder and zip (into `dist\`) with PyInstaller.
 
 ## Configuration (optional)
 

@@ -6,3 +6,8 @@ logs/
 config.json
 assets/app.local.ico
 legacy/
+# build output (build.ps1)
+.venv-build/
+build/
+dist/
+*.spec

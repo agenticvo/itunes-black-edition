@@ -7,10 +7,15 @@ import sys
 
 APP_NAME = "iTunes Black Edition"
 OLD_NAME = "iTunes Mini"            # earlier name: settings + shortcuts are moved over once (migrate)
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# Packaged (PyInstaller, see build.ps1): the code and the shipped ui/ and assets/ sit in the bundle
+# (RES), while the folder with the .exe (ROOT) holds what the user may add: config.json, logs,
+# assets/app.local.ico. From source both are the project folder.
+FROZEN = bool(getattr(sys, "frozen", False))
+ROOT = os.path.dirname(sys.executable) if FROZEN else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RES = getattr(sys, "_MEIPASS", ROOT) if FROZEN else ROOT
 # assets/app.local.ico (not in git) replaces the shipped icon, for a personal icon of your own
-ICON = next((p for p in (os.path.join(ROOT, "assets", "app.local.ico"), os.path.join(ROOT, "assets", "app.ico"))
-             if os.path.isfile(p)), os.path.join(ROOT, "assets", "app.ico"))
+ICON = next((p for p in (os.path.join(ROOT, "assets", "app.local.ico"), os.path.join(RES, "assets", "app.ico"))
+             if os.path.isfile(p)), os.path.join(RES, "assets", "app.ico"))
 CONFIG = os.path.join(ROOT, "config.json")     # personal setup, not in git (see config.example.json)
 MAIN = os.path.join(ROOT, "main.py")
 DATA_DIR = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "iTunesBlackEdition")
@@ -120,8 +125,11 @@ def create_shortcut(path):
     import win32com.client
     sh = win32com.client.Dispatch("WScript.Shell")
     lnk = sh.CreateShortcut(path)
-    lnk.TargetPath = _pythonw()
-    lnk.Arguments = f'"{MAIN}"'
+    if FROZEN:                                    # the packaged app: just the .exe
+        lnk.TargetPath = sys.executable
+    else:
+        lnk.TargetPath = _pythonw()
+        lnk.Arguments = f'"{MAIN}"'
     lnk.WorkingDirectory = ROOT
     lnk.IconLocation = ICON
     lnk.Description = "iTunes 12 style remote for classic iTunes"

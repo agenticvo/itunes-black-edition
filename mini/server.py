@@ -15,7 +15,7 @@ from urllib.parse import unquote, urlsplit
 from . import shell
 
 
-UI_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ui")
+UI_DIR = os.path.join(shell.RES, "ui")
 
 
 class Server:

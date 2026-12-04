@@ -25,7 +25,7 @@ from mini.reloader import Reloader
 from mini.server import Server
 
 APP_ID = shell.load_config().get("app_id") or "iTunesBlackEdition"   # Windows taskbar grouping
-ROOT = os.path.dirname(os.path.abspath(__file__))
+ROOT = shell.ROOT
 ART_DIR = os.path.join(shell.DATA_DIR, "art")
 
 
@@ -327,11 +327,20 @@ def save_placement(api):
 
 def setup_logging():
     # in the app folder, not %LOCALAPPDATA%: tools in sandboxes (e.g. a packaged app's shell)
-    # see a redirected copy of %LOCALAPPDATA%, and this log is how a restart gets checked
-    log_dir = os.path.join(ROOT, "logs")
-    os.makedirs(log_dir, exist_ok=True)
-    path = os.path.join(log_dir, "mini.log")
-    if os.path.exists(path) and os.path.getsize(path) > 2_000_000:
+    # see a redirected copy of %LOCALAPPDATA%, and this log is how a restart gets checked.
+    # If the app folder is read-only (e.g. under Program Files), the log goes to the settings folder.
+    for log_dir in (os.path.join(ROOT, "logs"), os.path.join(shell.DATA_DIR, "logs")):
+        path = os.path.join(log_dir, "mini.log")
+        try:
+            os.makedirs(log_dir, exist_ok=True)
+            with open(path, "a", encoding="utf-8"):
+                pass
+            break
+        except OSError:
+            continue
+    else:
+        return
+    if os.path.getsize(path) > 2_000_000:
         os.replace(path, path + ".old")
     logging.basicConfig(filename=path, level=logging.INFO, encoding="utf-8",
                         format="%(asctime)s %(name)s %(message)s")
@@ -360,10 +369,11 @@ def main():
     api._window = window
     window.events.closing += api._shutdown
     window.events.shown += lambda: on_shown(window, api)
-    Reloader(ROOT, os.path.join(ROOT, "main.py"),
-             on_ui_change=lambda: window.evaluate_js("location.reload()"),
-             before_restart=lambda: save_placement(api),
-             close_window=window.destroy).start()
+    if not shell.FROZEN:                         # picks up code edits; only useful when running from source
+        Reloader(ROOT, os.path.join(ROOT, "main.py"),
+                 on_ui_change=lambda: window.evaluate_js("location.reload()"),
+                 before_restart=lambda: save_placement(api),
+                 close_window=window.destroy).start()
     webview.start(private_mode=False, storage_path=None)
 
 
