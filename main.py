@@ -32,16 +32,33 @@ ART_DIR = os.path.join(shell.DATA_DIR, "art")
 def _settings():
     """settings.json, seeded once from config.json in the app folder (optional):
     "playlists" -> Pinned playlists,
-    "apple"     -> the Apple Music Playlists section (iTunes doesn't expose which those are)."""
+    "apple"     -> the Apple Music Playlists section (iTunes doesn't expose which those are),
+    "quick_tabs"-> the top-bar shuffle tabs (after that they're edited in the app)."""
     st = shell.load_settings()
-    seeds = {"pinned": "playlists", "apple": "apple"}
+    seeds = {"pinned": "playlists", "apple": "apple", "quickTabs": "quick_tabs"}
     if any(k not in st for k in seeds):
         cfg = shell.load_config()
         for key, src in seeds.items():
             if key not in st:
-                st[key] = [p for p in cfg.get(src, []) if isinstance(p, str)]
+                st[key] = _clean_tabs(cfg.get(src)) if key == "quickTabs" else                     [p for p in cfg.get(src, []) if isinstance(p, str)]
         shell.save_settings(st)
     return st
+
+
+def _clean_tabs(tabs):
+    """Top-bar tabs: [{"label", "playlist" (name), "pid" (optional)}], anything else dropped."""
+    out = []
+    for t in tabs if isinstance(tabs, list) else []:
+        if not isinstance(t, dict):
+            continue
+        label, name, pid = t.get("label"), t.get("playlist"), t.get("pid")
+        if not (isinstance(label, str) and label.strip() and isinstance(name, str) and name):
+            continue
+        tab = {"label": label.strip()[:40], "playlist": name}
+        if isinstance(pid, str) and pid:
+            tab["pid"] = pid
+        out.append(tab)
+    return out[:12]
 
 
 class Api:
@@ -135,7 +152,8 @@ class Api:
         st = _settings()
         return {"autostart": shell.autostart_enabled(), "theme": st.get("theme", "dark"),
                 "hideItunes": st.get("hideItunes", True), "pinned": st.get("pinned", []),
-                "apple": st.get("apple", [])}
+                "apple": st.get("apple", []),
+                "quickTabs": st.get("quickTabs", [])}
 
     def save_prefs(self, prefs):
         """The UI's view settings (sort, grouping, column browser per playlist, open folders).
@@ -148,8 +166,10 @@ class Api:
         return {"ok": True}
 
     def set_setting(self, key, value):
-        if key not in ("hideItunes", "pinned", "apple"):
+        if key not in ("hideItunes", "pinned", "apple", "quickTabs"):
             return {"ok": False}
+        if key == "quickTabs":
+            value = _clean_tabs(value)
         st = _settings()
         st[key] = value
         shell.save_settings(st)

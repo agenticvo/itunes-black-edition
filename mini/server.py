@@ -66,11 +66,6 @@ class Server:
     def _view_rules():
         return shell.load_config().get("view_defaults") or {}
 
-    @staticmethod
-    def _quick_tabs():
-        tabs = shell.load_config().get("quick_tabs") or []
-        return [t for t in tabs if isinstance(t, dict) and t.get("label") and t.get("playlist")]
-
     def _route(self, h):
         path = unquote(urlsplit(h.path).path)
         prefix = "/" + self.token + "/"
@@ -91,7 +86,7 @@ class Server:
         if rest == "api/prefs":                  # the UI's view settings (sort, grouping, ...)
             ui = dict(shell.load_settings().get("ui") or {})
             ui["_rules"] = self._view_rules()          # per-playlist start defaults from config.json
-            ui["_quick"] = self._quick_tabs()          # top-bar shuffle tabs from config.json
+            ui["_quick"] = shell.load_settings().get("quickTabs") or []   # top-bar shuffle tabs
             body = json.dumps(ui, ensure_ascii=False).encode("utf-8")
             return self._send(h, 200, body, "application/json")
         if rest == "api/library":

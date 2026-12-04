@@ -33,13 +33,23 @@ Copy `config.example.json` to `config.json` (it stays out of git) to set:
 
 | Key | What it does |
 |---|---|
-| `quick_tabs` | Top-bar tabs that shuffle a playlist, e.g. `{ "label": "Chill", "playlist": "My Chill Mix" }` (matched by name). "Random Radio" (whole library) is always there. |
+| `quick_tabs` | Starting set of top-bar playlist tabs, e.g. `{ "label": "Chill", "playlist": "My Chill Mix" }` (matched by name). Read on the first start only; after that, manage them in the app. |
 | `playlists` | Playlists pinned at the top of the sidebar on first start (iTunes persistent IDs). Pin more any time from the app. |
 | `apple` | Playlists shown in the "Apple Music Playlists" section on first start (iTunes doesn't expose which ones those are). |
 | `view_defaults` | Playlists (or folders) that always open without covers (`no_covers`) or without covers and column browser (`no_covers_no_browser`). |
 | `app_id` | Windows taskbar ID (default `iTunesBlackEdition`). |
 
 A personal window icon can go in `assets/app.local.ico` (also kept out of git).
+
+## Beyond iTunes
+
+Two things classic iTunes never had:
+
+- **Playlist shortcuts in the top bar**: right-click any playlist › **Add to Top Bar**, and it gets
+  its own tab next to Library. One click shuffles that playlist, wherever you are in the app.
+  Right-click a tab to rename, move or remove it. The first start takes over the tabs listed in
+  `config.json`.
+- **Random Radio**: a permanent tab that shuffles your whole library in one click, from any view.
 
 ## What it can do
 
@@ -51,7 +61,6 @@ A personal window icon can go in `assets/app.local.ico` (also kept out of git).
 - **Edit playlists**: right-click › Add to Playlist… (with search, or create a new playlist from
   the selection), Remove from this playlist.
 - **Pinned playlists** at the top of the sidebar (📌 in the playlist header, or right-click).
-  First start takes over the playlists listed in `config.json`.
 - **Lyrics** stored in iTunes, for the playing song or any song (right-click › Lyrics).
 - **Up Next panel**: History (from play dates), Now Playing, and the rest of the playing playlist.
 - **Sync with iTunes** (⟳ toolbar button or F5): reads the playlist list and the open playlist's

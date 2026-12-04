@@ -45,7 +45,7 @@
       if (saved.secs && typeof saved.secs === 'object') prefs.secs = saved.secs;
       if (typeof saved.sideW === 'number') prefs.sideW = saved.sideW;
       if (saved._rules && typeof saved._rules === 'object') viewRules = saved._rules;
-      if (Array.isArray(saved._quick)) renderQuickTabs(saved._quick);
+      if (Array.isArray(saved._quick)) { QUICK = saved._quick; renderQuickTabs(); }
     }
     prefs.views.library = LIB_DEFAULT();
     setSideW(prefs.sideW);
@@ -92,6 +92,7 @@
   let PIDX = new Map();     // track pid -> index
   let MUSIC = null;         // persistent ID of iTunes' Music playlist
   let PINNED = [];          // pinned playlist pids
+  let QUICK = [];           // top-bar shuffle tabs: [{ label, playlist (name), pid }]
   let APPLE = [];           // playlists shown under Apple Music Playlists (iTunes doesn't expose which they are)
   let version = 0;
 
@@ -875,19 +876,50 @@
     renderSidebar(); renderPlHead();
   }
 
-  // config.json "quick_tabs": [{ "label": "Chill", "playlist": "My Chill Mix" }] add top-bar tabs that
-  // shuffle that playlist (matched by name, ignoring a ⭐ prefix), before Random Radio
-  function renderQuickTabs(tabs) {
+  // Top-bar tabs that shuffle a playlist, before Random Radio. Added from a playlist's right-click menu
+  // in the sidebar; renamed, moved and removed from the tab's own right-click menu. Saved in settings
+  // (config.json "quick_tabs" only fills them in on the first start).
+  function renderQuickTabs() {
     const bar = $('tabs');
     bar.querySelectorAll('.tab.quick.cfg').forEach((b) => b.remove());
     const radio = bar.querySelector('[data-quick="all"]');
-    for (const t of tabs) {
-      if (!t || !t.label || !t.playlist) continue;
+    QUICK.forEach((t, i) => {
+      if (!t || !t.label || !t.playlist) return;
       const b = document.createElement('button');
-      b.className = 'tab quick cfg'; b.dataset.quick = String(t.playlist);
-      b.title = 'Shuffle ' + t.playlist; b.textContent = String(t.label);
+      b.className = 'tab quick cfg'; b.dataset.quick = 'tab'; b.dataset.qi = String(i);
+      b.title = 'Shuffle ' + t.playlist + ' (right-click to rename, move or remove)'; b.textContent = String(t.label);
       bar.insertBefore(b, radio);
+    });
+  }
+  function saveQuick() {
+    if (api()) api().set_setting('quickTabs', QUICK);
+    renderQuickTabs();
+  }
+  // the tab's playlist: by persistent ID, else by name (ignoring a ⭐ prefix), so renamed playlists and
+  // tabs from config.json both work
+  function quickPlaylist(t) {
+    if (t.pid && PLBY[t.pid] && !PLBY[t.pid].folder) return PLBY[t.pid];
+    const name = lower(splitStars(t.playlist).label);
+    return PL.find((x) => !x.folder && lower(splitStars(x.name).label) === name) || null;
+  }
+  const quickIndex = (pid) => QUICK.findIndex((t) => { const p = quickPlaylist(t); return !!p && p.pid === pid; });
+  function toggleQuick(pid) {
+    const p = PLBY[pid]; if (!p || p.folder) return;
+    const i = quickIndex(pid);
+    if (i >= 0) { const [t] = QUICK.splice(i, 1); toast('Removed “' + t.label + '” from the top bar.'); }
+    else {
+      if (QUICK.length >= 12) { toast('The top bar is full (12 tabs).'); return; }
+      const label = splitStars(p.name).label.trim().slice(0, 40) || p.name;
+      QUICK.push({ label, playlist: p.name, pid });
+      toast('Added “' + label + '” to the top bar. Right-click it to rename or move it.');
     }
+    saveQuick();
+  }
+  function shuffleQuick(t) {
+    const p = quickPlaylist(t);
+    if (!p) { toast('No playlist called “' + t.playlist + '” in your library.'); return; }
+    send('play_playlist', { pid: p.pid, shuffle: true });
+    toast('Shuffling “' + splitStars(p.name).label + '”.');
   }
 
   $('tabs').addEventListener('click', (e) => {
@@ -895,11 +927,43 @@
     const q = b.dataset.quick;
     if (!q) { go('library'); return; }
     if (q === 'all') { send('shuffle_all'); toast('Random Radio: shuffling your whole library.'); return; }
-    // a playlist by name, ignoring its ⭐ prefix
-    const p = PL.find((x) => x.kind === 0 && !x.folder && lower(splitStars(x.name).label) === lower(q));
-    if (!p) { toast('No playlist called “' + q + '” in your library.'); return; }
-    send('play_playlist', { pid: p.pid, shuffle: true });
-    toast('Shuffling “' + q + '”.');
+    const t = QUICK[Number(b.dataset.qi)];
+    if (t) shuffleQuick(t);
+  });
+  $('tabs').addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    const b = e.target.closest('.tab.quick.cfg');
+    const i = b ? Number(b.dataset.qi) : -1, t = QUICK[i];
+    if (!t) {
+      openMenu(e.clientX, e.clientY, [{ label: 'Right-click a playlist in the sidebar to add a tab here', disabled: true }]);
+      return;
+    }
+    const p = quickPlaylist(t);
+    const move = (d) => { QUICK.splice(i + d, 0, QUICK.splice(i, 1)[0]); saveQuick(); };
+    openMenu(e.clientX, e.clientY, [
+      { label: 'Shuffle', act: () => shuffleQuick(t), disabled: !p },
+      { label: 'Show Playlist', act: () => go(p.pid), disabled: !p },
+      '-',
+      { html: '<span class="m-label">Name</span><input type="text" class="m-input" maxlength="40" spellcheck="false">',
+        wire: (d) => {
+          const inp = d.querySelector('input');
+          inp.value = t.label;
+          const commit = () => {
+            const v = inp.value.trim();
+            if (v && v !== t.label) { t.label = v; saveQuick(); }
+          };
+          inp.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter') { ev.preventDefault(); commit(); closeMenu(); }
+            else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); closeMenu(); }
+          });
+          inp.addEventListener('change', commit);
+          setTimeout(() => { inp.focus(); inp.select(); }, 0);
+        } },
+      '-',
+      { label: 'Move Left', act: () => move(-1), disabled: i === 0 },
+      { label: 'Move Right', act: () => move(1), disabled: i === QUICK.length - 1 },
+      { label: 'Remove from Top Bar', act: () => { QUICK.splice(i, 1); saveQuick(); } },
+    ]);
   });
   $('back').onclick = () => { if (!S.hist.length) return; S.fut.push(S.view); go(S.hist.pop(), true); };
   $('fwd').onclick = () => { if (!S.fut.length) return; S.hist.push(S.view); go(S.fut.pop(), true); };
@@ -944,6 +1008,7 @@
     if (p) {
       items.push('-');
       items.push({ label: PINNED.includes(v) ? 'Unpin' : 'Pin to Top', act: () => togglePin(v) });
+      if (!p.folder) items.push({ label: quickIndex(v) >= 0 ? 'Remove from Top Bar' : 'Add to Top Bar', act: () => toggleQuick(v) });
       if (!p.folder) items.push({ label: APPLE.includes(v) ? 'Move to Music Playlists' : 'Move to Apple Music Playlists', act: () => toggleApple(v) });
     }
     if (items.length) openMenu(e.clientX, e.clientY, items);
