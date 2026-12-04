@@ -96,4 +96,5 @@ with a random per-run path token (`mini/server.py`). Settings and the log (`mini
 ## License
 
 MIT, see [LICENSE](LICENSE). The iTunes artwork in `ui/img/` (transport buttons, rating stars, heart)
-comes from Apple's iTunes for Windows and is not covered by the MIT license.
+comes from Apple's iTunes for Windows and is not covered by the MIT license; neither is the app icon
+(`assets/app.ico`, the Winamp icon), which belongs to Winamp's owners.
